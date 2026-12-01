@@ -3,7 +3,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import redirect, render
-
+from coping.models import CopingCard, UserFavoriteCard
 from .decorators import role_required
 from .forms import AccountRegistrationForm, UserProfileUpdateForm
 from .models import CustomUser
@@ -76,23 +76,34 @@ def dashboard_redirect_view(request):
 @login_required
 @role_required(CustomUser.Role.STUDENT)
 def student_dashboard_view(request):
+    favorite_count = UserFavoriteCard.objects.filter(user=request.user).count()
+    custom_card_count = CopingCard.objects.filter(is_custom=True, created_by=request.user).count()
+    default_card_count = CopingCard.objects.filter(is_custom=False).count()
+
     context = {
         'page_title': 'Student Coping Dashboard',
+        'favorite_count': favorite_count,
+        'custom_card_count': custom_card_count,
+        'default_card_count': default_card_count,
         'coping_tools': [
+            {
+                'title': 'Guided Self-Talk & Coping Cards',
+                'desc': f'Browse {default_card_count} curated prompts, {custom_card_count} custom cards, and {favorite_count} favorites.',
+                'badge': 'Active Core Feature',
+                'url_name': 'card_list',
+                'active': True,
+            },
             {
                 'title': '4-7-8 Breathing Exercise',
                 'desc': 'Slow your heart rate in 60 seconds before stepping on stage.',
-                'badge': 'Immediate Relief',
+                'badge': 'Coming in PD3',
+                'active': False,
             },
             {
                 'title': 'Mock Presentation Timer',
                 'desc': 'Rehearse your pacing with green, yellow, and red visual cues.',
-                'badge': 'Rehearsal Tool',
-            },
-            {
-                'title': 'CBT Reframing Cards',
-                'desc': 'Replace anxious thoughts with grounded, evidence-based self-talk.',
-                'badge': 'Cognitive Prep',
+                'badge': 'Coming in PD3',
+                'active': False,
             },
         ]
     }
@@ -103,10 +114,12 @@ def student_dashboard_view(request):
 @role_required(CustomUser.Role.TEACHER)
 def teacher_dashboard_view(request):
     students = CustomUser.objects.filter(role=CustomUser.Role.STUDENT).order_by('last_name', 'first_name')
+    default_card_count = CopingCard.objects.filter(is_custom=False).count()
     context = {
         'page_title': 'Teacher Dashboard',
         'students': students,
         'student_count': students.count(),
+        'default_card_count': default_card_count,
     }
     return render(request, 'accounts/teacher_dashboard.html', context)
 
@@ -117,6 +130,7 @@ def admin_dashboard_view(request):
     total_students = CustomUser.objects.filter(role=CustomUser.Role.STUDENT).count()
     total_teachers = CustomUser.objects.filter(role=CustomUser.Role.TEACHER).count()
     total_admins = CustomUser.objects.filter(role=CustomUser.Role.ADMIN).count()
+    default_card_count = CopingCard.objects.filter(is_custom=False).count()
     recent_users = CustomUser.objects.order_by('-date_joined')[:5]
 
     context = {
@@ -124,6 +138,7 @@ def admin_dashboard_view(request):
         'total_students': total_students,
         'total_teachers': total_teachers,
         'total_admins': total_admins,
+        'default_card_count': default_card_count,
         'recent_users': recent_users,
     }
     return render(request, 'accounts/admin_dashboard.html', context)
