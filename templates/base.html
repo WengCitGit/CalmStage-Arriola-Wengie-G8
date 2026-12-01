@@ -20,13 +20,13 @@
                 {% if user.is_authenticated %}
                     {% if user.role == 'STUDENT' %}
                         <a href="{% url 'student_dashboard' %}" class="hover:text-amber-300 transition">Student Dashboard</a>
-                        <span class="text-teal-300 cursor-not-allowed" title="Coming in Phase 2">Breathing & Timer</span>
+                        <a href="{% url 'card_list' %}" class="hover:text-amber-300 transition">Coping Cards</a>
                     {% elif user.role == 'TEACHER' %}
                         <a href="{% url 'teacher_dashboard' %}" class="hover:text-amber-300 transition">Teacher Dashboard</a>
-                        <span class="text-teal-300 cursor-not-allowed" title="Coming in Phase 2">Class Readiness</span>
+                        <a href="{% url 'card_list' %}" class="hover:text-amber-300 transition">Coping Library</a>
                     {% elif user.role == 'ADMIN' %}
                         <a href="{% url 'admin_dashboard' %}" class="hover:text-amber-300 transition">Admin Dashboard</a>
-                        <span class="text-teal-300 cursor-not-allowed" title="Coming in Phase 2">Manage CBT Cards</span>
+                        <a href="{% url 'card_list' %}" class="hover:text-amber-300 transition">Manage Coping Cards</a>
                     {% endif %}
 
                     <a href="{% url 'profile' %}" class="hover:text-amber-300 transition">My Profile</a>

@@ -17,19 +17,14 @@
 
 <h2 class="text-lg font-bold text-slate-800 mb-3">Your Coping Toolkit (Phase 2 Modules)</h2>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-    {% for tool in coping_tools %}
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-            <div>
-                <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded">
-                    {{ tool.badge }}
-                </span>
-                <h3 class="text-lg font-bold text-slate-800 mt-3">{{ tool.title }}</h3>
-                <p class="text-sm text-slate-600 mt-1">{{ tool.desc }}</p>
-            </div>
-            <button disabled class="mt-4 w-full bg-slate-100 text-slate-400 font-medium py-2 rounded-lg text-sm cursor-not-allowed">
-                Module Ready in Phase 2
-            </button>
-        </div>
-    {% endfor %}
+    {% if tool.active %}
+             <a href="{% url tool.url_name %}" class="mt-4 block text-center w-full bg-teal-800 hover:bg-teal-700 text-white font-semibold py-2 rounded-lg text-sm transition">
+                 Open Coping Card Library
+             </a>
+         {% else %}
+             <button disabled class="mt-4 w-full bg-slate-100 text-slate-400 font-medium py-2 rounded-lg text-sm cursor-not-allowed">
+                 Module Ready in PD3
+             </button>
+    {% endif %}
 </div>
 {% endblock %}

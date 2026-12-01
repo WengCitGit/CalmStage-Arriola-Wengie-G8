@@ -10,9 +10,14 @@
         <h1 class="text-2xl font-bold mt-2">CalmStage Wellness Administration</h1>
         <p class="text-slate-300 text-sm mt-1">Monitor student adoption and manage CBT coping content.</p>
     </div>
-    <a href="{% url 'profile' %}" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-lg text-sm transition">
-        Admin Profile
-    </a>
+    <div class="flex gap-2">
+     <a href="{% url 'card_list' %}" class="bg-amber-500 hover:bg-amber-400 text-teal-950 font-bold px-4 py-2 rounded-lg text-sm transition">
+         Manage Coping Cards ({{ default_card_count }})
+     </a>
+     <a href="{% url 'profile' %}" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-lg text-sm transition">
+         Admin Profile
+     </a>
+ </div>
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
