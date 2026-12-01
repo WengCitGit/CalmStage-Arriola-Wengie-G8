@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}{{ card.title }} | CalmStage{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <a href="{% url 'card_list' %}" class="inline-block text-sm font-semibold text-teal-700 hover:underline mb-4">
+        &larr; Back to Coping Card Library
+    </a>
+
+    <div class="bg-teal-950 text-white rounded-2xl p-8 md:p-10 shadow-md">
+        <div class="flex items-center justify-between mb-6">
+            <span class="text-xs uppercase tracking-wider font-bold bg-teal-800 text-teal-100 px-3 py-1 rounded-full">
+                {{ card.get_category_display }}
+            </span>
+            <span class="text-xs text-teal-300">Stage Focus Mode</span>
+        </div>
+
+        <h1 class="text-2xl md:text-3xl font-bold mb-4">{{ card.title }}</h1>
+        <blockquote class="text-lg md:text-xl text-teal-100 leading-relaxed border-l-4 border-amber-400 pl-4 italic">
+            "{{ card.card_text }}"
+        </blockquote>
+
+        <div class="mt-8 pt-6 border-t border-teal-800 flex flex-wrap items-center justify-between gap-3">
+            {% if user.role == 'STUDENT' %}
+                <form method="post" action="{% url 'toggle_favorite' card.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="card_detail">
+                    <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold transition
+                        {% if is_favorited %}bg-amber-500 text-teal-950 hover:bg-amber-400{% else %}bg-teal-800 text-white hover:bg-teal-700{% endif %}">
+                        {% if is_favorited %}&#9733; Saved in Favorites{% else %}&#9734; Add to Favorites{% endif %}
+                    </button>
+                </form>
+            {% else %}
+                <span class="text-xs text-teal-300">Official CalmStage Coping Prompt</span>
+            {% endif %}
+
+            {% if can_modify %}
+                <div class="flex gap-2">
+                    <a href="{% url 'card_update' card.pk %}" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+                        Edit Card
+                    </a>
+                    <a href="{% url 'card_delete' card.pk %}" class="bg-red-600 hover:bg-red-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+                        Delete
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
