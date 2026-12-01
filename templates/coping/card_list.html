@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Coping Card Library | CalmStage{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-teal-950">Guided Self-Talk & Coping Card Library</h1>
+        <p class="text-sm text-slate-600 mt-1">
+            {% if user.role == 'STUDENT' %}
+                Browse positive reframing prompts, bookmark up to {{ max_favorites }} favorites ({{ favorite_count }}/{{ max_favorites }} used), or create your own.
+            {% elif user.role == 'ADMIN' %}
+                Manage the official coping card library displayed to all CalmStage students.
+            {% else %}
+                Preview coping card categories to recommend pre-presentation prompts to your students.
+            {% endif %}
+        </p>
+    </div>
+
+    {% if user.role == 'STUDENT' %}
+        <a href="{% url 'card_create' %}" class="inline-flex items-center justify-center bg-teal-800 hover:bg-teal-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm transition shadow-sm">
+            + New Custom Card
+        </a>
+    {% elif user.role == 'ADMIN' %}
+        <a href="{% url 'card_create' %}" class="inline-flex items-center justify-center bg-amber-500 hover:bg-amber-400 text-teal-950 font-bold px-4 py-2.5 rounded-lg text-sm transition shadow-sm">
+            + New Default Card
+        </a>
+    {% endif %}
+</div>
+
+<!-- Search and Category Filters -->
+<div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 space-y-4">
+    <form method="get" class="flex flex-col sm:flex-row gap-3">
+        <input type="hidden" name="category" value="{{ selected_category }}">
+        <input type="text" name="q" value="{{ search_query }}"
+               placeholder="Search coping cards by keyword (e.g., audience, breathe, pace)..."
+               class="flex-grow px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
+        <button type="submit" class="bg-teal-800 hover:bg-teal-700 text-white font-semibold px-5 py-2 rounded-lg text-sm transition">
+            Search
+        </button>
+        {% if search_query or selected_category != 'all' %}
+            <a href="{% url 'card_list' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-lg text-sm text-center transition">
+                Reset
+            </a>
+        {% endif %}
+    </form>
+
+    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+        <a href="?category=all{% if search_query %}&q={{ search_query }}{% endif %}"
+           class="px-3 py-1.5 rounded-full transition {% if selected_category == 'all' %}bg-teal-900 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+            All Cards
+        </a>
+
+        {% if user.role == 'STUDENT' %}
+            <a href="?category=favorites{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="px-3 py-1.5 rounded-full transition {% if selected_category == 'favorites' %}bg-amber-500 text-teal-950{% else %}bg-amber-50 text-amber-800 hover:bg-amber-100{% endif %}">
+                &#9733; My Favorites ({{ favorite_count }})
+            </a>
+        {% endif %}
+
+        {% for cat_val, cat_label in categories %}
+            {% if cat_val != 'Custom' or user.role == 'STUDENT' %}
+                <a href="?category={{ cat_val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+                   class="px-3 py-1.5 rounded-full transition {% if selected_category == cat_val %}bg-teal-800 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+                    {{ cat_label }}
+                </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Coping Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% for card in cards %}
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:border-teal-400 transition">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="text-xs font-bold px-2.5 py-1 rounded
+                        {% if card.is_custom %}bg-purple-100 text-purple-800
+                        {% elif card.category == 'Reframing' %}bg-teal-100 text-teal-800
+                        {% elif card.category == 'Grounding' %}bg-sky-100 text-sky-800
+                        {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                        {{ card.get_category_display }}
+                    </span>
+
+                    {% if user.role == 'STUDENT' %}
+                        <form method="post" action="{% url 'toggle_favorite' card.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="card_list">
+                            <button type="submit" title="Toggle Favorite"
+                                    class="text-lg leading-none px-2 py-1 rounded hover:bg-slate-100 transition
+                                    {% if card.id in favorite_ids %}text-amber-500{% else %}text-slate-300 hover:text-amber-400{% endif %}">
+                                &#9733;
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <h2 class="text-lg font-bold text-slate-900 mb-2">{{ card.title }}</h2>
+                <p class="text-sm text-slate-600 leading-relaxed">"{{ card.card_text }}"</p>
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <a href="{% url 'card_detail' card.pk %}" class="text-teal-700 hover:underline">
+                    Focus View &rarr;
+                </a>
+
+                <div class="flex items-center gap-3">
+                    {% if user.role == 'STUDENT' and card.is_custom and card.created_by == user %}
+                        <a href="{% url 'card_update' card.pk %}" class="text-slate-600 hover:text-teal-800">Edit</a>
+                        <a href="{% url 'card_delete' card.pk %}" class="text-red-600 hover:underline">Delete</a>
+                    {% elif user.role == 'ADMIN' and not card.is_custom %}
+                        <a href="{% url 'card_update' card.pk %}" class="text-slate-600 hover:text-teal-800">Edit</a>
+                        <a href="{% url 'card_delete' card.pk %}" class="text-red-600 hover:underline">Delete</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-span-full bg-white p-10 rounded-xl border border-slate-200 text-center">
+            <p class="text-slate-500 font-medium">No coping cards matched your current filter or search.</p>
+            <a href="{% url 'card_list' %}" class="inline-block mt-3 text-sm font-semibold text-teal-700 hover:underline">
+                Show all coping cards
+            </a>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
