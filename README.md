@@ -14,3 +14,8 @@ CalmStage is a full-stack Django web application built with PostgreSQL (Supabase
    ```bash
    git clone [https://github.com/WengCitGit/CalmStage-Arriola-Wengie-G8.git](https://github.com/WengCitGit/CalmStage-Arriola-Wengie-G8.git)
    cd CalmStage-Arriola-Wengie-G8
+
+## Running Automated Tests
+Run the Django automated test suite (10 test cases covering validation, role-based access control, ownership isolation, and business rules):
+```bash
+python manage.py test

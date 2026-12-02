@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
+from django.db import transaction
 from django.shortcuts import redirect, render
 from coping.models import CopingCard, UserFavoriteCard
 from .decorators import role_required
@@ -22,7 +23,8 @@ def register_view(request):
     if request.method == 'POST':
         form = AccountRegistrationForm(request.POST)
         if form.is_valid():
-            user = form.save()
+            with transaction.atomic():
+                user = form.save()
             messages.success(
                 request,
                 f"Your CalmStage {user.get_role_display()} account has been created! Please log in."
@@ -154,7 +156,8 @@ def profile_edit_view(request):
     if request.method == 'POST':
         form = UserProfileUpdateForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             messages.success(request, "Your profile has been updated successfully.")
             return redirect('profile')
         else:

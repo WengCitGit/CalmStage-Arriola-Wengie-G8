@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MaxLengthValidator
 from django.db import models
 
 
@@ -15,7 +16,10 @@ class CopingCard(models.Model):
         choices=Category.choices,
         default=Category.REFRAMING
     )
-    card_text = models.TextField(max_length=250)
+    card_text = models.TextField(
+        max_length=250,
+        validators=[MaxLengthValidator(250)]
+    )
     is_custom = models.BooleanField(default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

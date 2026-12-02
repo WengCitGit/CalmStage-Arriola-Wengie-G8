@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from .storage import SupabaseMediaStorage
 
 
 class CustomUserManager(BaseUserManager):
@@ -42,8 +43,9 @@ class CustomUser(AbstractUser):
     program_or_department = models.CharField(max_length=100, blank=True, null=True)
     profile_photo = models.ImageField(
         upload_to='profile_photos/',
+        storage=SupabaseMediaStorage(),
+        null=True,
         blank=True,
-        null=True
     )
 
     objects = CustomUserManager()
