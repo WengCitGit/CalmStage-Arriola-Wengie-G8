@@ -1,7 +1,9 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from accounts.models import CustomUser
 from .forms import AdminDefaultCardForm, StudentCustomCardForm
@@ -11,24 +13,13 @@ MAX_FAVORITE_CARDS = 20
 
 
 def _get_accessible_cards(user):
-    """
-    Returns default system cards plus custom cards owned by the current user.
-    Students never see another student's private custom cards.
-    """
+    qs = CopingCard.objects.select_related('created_by')
     if user.role == CustomUser.Role.STUDENT:
-        return CopingCard.objects.filter(
-            Q(is_custom=False) | Q(is_custom=True, created_by=user)
-        )
-    return CopingCard.objects.filter(is_custom=False)
+        return qs.filter(Q(is_custom=False) | Q(is_custom=True, created_by=user))
+    return qs.filter(is_custom=False)
 
 
 def _can_modify_card(user, card):
-    """
-    Enforces BR-13:
-    - Students can only edit/delete their own custom cards.
-    - Wellness Admins can only edit/delete default system cards.
-    - Teachers have read-only access.
-    """
     if user.role == CustomUser.Role.STUDENT:
         return card.is_custom and card.created_by == user
     if user.role == CustomUser.Role.ADMIN:
@@ -39,7 +30,6 @@ def _can_modify_card(user, card):
 @login_required
 def card_list_view(request):
     cards = _get_accessible_cards(request.user)
-
     selected_category = request.GET.get('category', 'all')
     search_query = request.GET.get('q', '').strip()
 
@@ -99,14 +89,15 @@ def card_create_view(request):
     if request.method == 'POST':
         form = FormClass(request.POST)
         if form.is_valid():
-            card = form.save(commit=False)
-            card.created_by = request.user
-            if is_student:
-                card.is_custom = True
-                card.category = CopingCard.Category.CUSTOM
-            else:
-                card.is_custom = False
-            card.save()
+            with transaction.atomic():
+                card = form.save(commit=False)
+                card.created_by = request.user
+                if is_student:
+                    card.is_custom = True
+                    card.category = CopingCard.Category.CUSTOM
+                else:
+                    card.is_custom = False
+                card.save()
             messages.success(request, f'Coping card "{card.title}" has been created.')
             return redirect('card_list')
         else:
@@ -133,7 +124,8 @@ def card_update_view(request, pk):
     if request.method == 'POST':
         form = FormClass(request.POST, instance=card)
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             messages.success(request, f'Coping card "{card.title}" has been updated.')
             return redirect('card_detail', pk=card.pk)
         else:
@@ -157,8 +149,9 @@ def card_delete_view(request, pk):
         return render(request, 'accounts/403.html', status=403)
 
     if request.method == 'POST':
-        title = card.title
-        card.delete()
+        with transaction.atomic():
+            title = card.title
+            card.delete()
         messages.success(request, f'Coping card "{title}" has been deleted.')
         return redirect('card_list')
 
@@ -166,14 +159,14 @@ def card_delete_view(request, pk):
 
 
 @login_required
+@require_POST
 def toggle_favorite_view(request, pk):
     if request.user.role != CustomUser.Role.STUDENT:
         return render(request, 'accounts/403.html', status=403)
 
-    if request.method == 'POST':
-        card = get_object_or_404(_get_accessible_cards(request.user), pk=pk)
+    card = get_object_or_404(_get_accessible_cards(request.user), pk=pk)
+    with transaction.atomic():
         existing = UserFavoriteCard.objects.filter(user=request.user, card=card).first()
-
         if existing:
             existing.delete()
             messages.info(request, f'Removed "{card.title}" from your Favorites.')

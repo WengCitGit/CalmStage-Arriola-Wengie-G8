@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}404 Page Not Found | CalmStage{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto bg-white p-8 rounded-2xl border border-slate-200 shadow-sm text-center mt-10">
+    <span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full mb-3">
+        HTTP 404 Error
+    </span>
+    <h1 class="text-2xl font-bold text-teal-950 mb-2">Page or Coping Card Not Found</h1>
+    <p class="text-sm text-slate-600 mb-6">
+        The page you requested does not exist, was removed, or is a private coping card belonging to another student.
+    </p>
+    <a href="{% url 'card_list' %}" class="inline-block bg-teal-800 hover:bg-teal-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm transition">
+        Return to Coping Card Library
+    </a>
+</div>
+{% endblock %}
