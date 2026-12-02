@@ -98,13 +98,13 @@ def student_dashboard_view(request):
             {
                 'title': '4-7-8 Breathing Exercise',
                 'desc': 'Slow your heart rate in 60 seconds before stepping on stage.',
-                'badge': 'Coming in PD3',
+                'badge': 'Coming in PD4',
                 'active': False,
             },
             {
                 'title': 'Mock Presentation Timer',
                 'desc': 'Rehearse your pacing with green, yellow, and red visual cues.',
-                'badge': 'Coming in PD3',
+                'badge': 'Coming in PD4',
                 'active': False,
             },
         ]
