@@ -74,3 +74,13 @@ class UserProfileUpdateForm(forms.ModelForm):
         if CustomUser.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("This email is already in use by another account.")
         return email
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get('profile_photo')
+        if photo and hasattr(photo, 'size'):
+            if photo.size > 2 * 1024 * 1024:
+                raise forms.ValidationError("Profile photo must be 2 MB or smaller.")
+            allowed_ext = ('.jpg', '.jpeg', '.png', '.webp')
+            if not photo.name.lower().endswith(allowed_ext):
+                raise forms.ValidationError("Only JPG, PNG, or WEBP images are allowed.")
+        return photo
