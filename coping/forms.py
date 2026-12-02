@@ -58,12 +58,8 @@ class AdminDefaultCardForm(forms.ModelForm):
         model = CopingCard
         fields = ['title', 'category', 'card_text']
 
-    def clean_card_text(self):
-        text = self.cleaned_data.get('card_text', '').strip()
-        if not text:
-            raise forms.ValidationError("Coping card text cannot be empty.")
-        if len(text) > 250:
-            raise forms.ValidationError(
-                f"Coping card text cannot exceed 250 characters (currently {len(text)} characters)."
-            )
-        return text
+    def clean_title(self):
+        title = self.cleaned_data.get('title', '').strip()
+        if not title:
+            raise forms.ValidationError("Card title cannot be blank.")
+        return title
