@@ -1,16 +1,30 @@
 import os
-from pathlib import Path
-from dotenv import load_dotenv
-import dj_database_url
 import sys
+from pathlib import Path
+
+import dj_database_url
+from dotenv import load_dotenv
+
 # Load environment variables from .env
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Security & Environment-Driven Host Settings
 SECRET_KEY = os.getenv('SECRET_KEY', 'fallback-dev-key-change-in-env')
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+    if host.strip()
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', 'http://127.0.0.1:8000,http://localhost:8000').split(',')
+    if origin.strip()
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -22,10 +36,13 @@ INSTALLED_APPS = [
     # Local Apps
     'accounts',
     'coping',
+    'practice',
+    'ai_coach',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -54,7 +71,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'calmstage_core.wsgi.application'
 
-# PostgreSQL / Supabase Database Configuration
+# PostgreSQL / Supabase Database Configuration (isolated SQLite for manage.py test)
 if 'test' in sys.argv:
     DATABASES = {
         'default': {
@@ -91,10 +108,26 @@ TIME_ZONE = 'Asia/Manila'
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = 'static/'
+# Static & Media Files (WhiteNoise + Supabase Storage)
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Media files (for User Profile Photos)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+STORAGES = {
+    'default': {
+        'BACKEND': 'accounts.storage.SupabaseMediaStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Production HTTPS Cookie & Proxy Headers
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
