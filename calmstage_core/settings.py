@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     # Local Apps
     'accounts',
     'coping',
+    'practice',
 ]
 
 MIDDLEWARE = [
