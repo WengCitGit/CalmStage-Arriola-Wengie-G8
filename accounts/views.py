@@ -138,8 +138,10 @@ def student_dashboard_view(request):
             {
                 'title': 'AI Presentation Deck & Script Coach',
                 'desc': 'Upload a .pptx deck or paste a script for AI delivery feedback and defense Q&A prep.',
-                'badge': 'EP-07 • Next Module',
-                'active': False,
+                'badge': 'EP-07 • Active',
+                'url_name': 'ai_coach_dashboard',
+                'cta_label': 'Open AI Coach',
+                'active': True,
             },
         ]
     }

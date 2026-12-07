@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     'accounts',
     'coping',
     'practice',
+    'ai_coach',
 ]
 
 MIDDLEWARE = [
