@@ -19,3 +19,14 @@ CalmStage is a full-stack Django web application built with PostgreSQL (Supabase
 Run the Django automated test suite (10 test cases covering validation, role-based access control, ownership isolation, and business rules):
 ```bash
 python manage.py test
+
+## Live Deployment Link
+https://calmstage.onrender.com
+
+Test Accounts: WengieStudent1 / Wengiearriola1 (Student), 
+                WengieTeacher / Wengiearriola1 (Teacher), 
+                WengieAdmin / admin_test123 (Wellness Admin)
+
+Deployment Steps: 
+              Supabase PostgreSQL & Storage setup, environment variables (SECRET_KEY, DEBUG=False, DATABASE_URL, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_STORAGE_BUCKET, GEMINI_API_KEY), 
+              build command (pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate), and Gunicorn start command (gunicorn calmstage_core.wsgi:application).

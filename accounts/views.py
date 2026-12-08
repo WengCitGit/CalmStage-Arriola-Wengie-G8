@@ -3,8 +3,11 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
+from django.db.models import Avg, F
 from django.shortcuts import redirect, render
+
 from coping.models import CopingCard, UserFavoriteCard
+from practice.models import CopingExerciseLog, RehearsalSession
 from .decorators import role_required
 from .forms import AccountRegistrationForm, UserProfileUpdateForm
 from .models import CustomUser
@@ -82,30 +85,63 @@ def student_dashboard_view(request):
     custom_card_count = CopingCard.objects.filter(is_custom=True, created_by=request.user).count()
     default_card_count = CopingCard.objects.filter(is_custom=False).count()
 
+    exercise_count = CopingExerciseLog.objects.filter(user=request.user).count()
+    rehearsal_qs = RehearsalSession.objects.filter(user=request.user)
+    rehearsal_count = rehearsal_qs.count()
+
+    avg_drop = rehearsal_qs.aggregate(
+        drop=Avg(F('pre_stress') - F('post_stress'))
+    )['drop']
+    avg_stress_reduction = round(avg_drop, 1) if avg_drop is not None else None
+
     context = {
         'page_title': 'Student Coping Dashboard',
         'favorite_count': favorite_count,
         'custom_card_count': custom_card_count,
         'default_card_count': default_card_count,
+        'exercise_count': exercise_count,
+        'rehearsal_count': rehearsal_count,
+        'avg_stress_reduction': avg_stress_reduction,
         'coping_tools': [
             {
                 'title': 'Guided Self-Talk & Coping Cards',
                 'desc': f'Browse {default_card_count} curated prompts, {custom_card_count} custom cards, and {favorite_count} favorites.',
-                'badge': 'Active Core Feature',
+                'badge': 'EP-03 • Active',
                 'url_name': 'card_list',
+                'cta_label': 'Open Card Library',
                 'active': True,
             },
             {
-                'title': '4-7-8 Breathing Exercise',
-                'desc': 'Slow your heart rate in 60 seconds before stepping on stage.',
-                'badge': 'Coming in PD4',
-                'active': False,
+                'title': 'Breathing & Grounding Exercises',
+                'desc': f'Guided 4-7-8, Box Breathing, and 5-4-3-2-1 sensory grounding ({exercise_count} sessions logged).',
+                'badge': 'EP-02 • Active',
+                'url_name': 'practice_exercises',
+                'cta_label': 'Start Calming Session',
+                'active': True,
             },
             {
-                'title': 'Mock Presentation Timer',
-                'desc': 'Rehearse your pacing with green, yellow, and red visual cues.',
-                'badge': 'Coming in PD4',
-                'active': False,
+                'title': 'Mock Presentation Pacing Timer',
+                'desc': 'Rehearse with real-time Green, Yellow, and Red pacing cues plus pre/post stress check-ins.',
+                'badge': 'EP-04 • Active',
+                'url_name': 'rehearsal_timer',
+                'cta_label': 'Launch Timer',
+                'active': True,
+            },
+            {
+                'title': 'Rehearsal History & Stress Analytics',
+                'desc': f'Review {rehearsal_count} logged rehearsals and track your pre-to-post stress reduction trends.',
+                'badge': 'EP-05 & EP-06 • Active',
+                'url_name': 'practice_history',
+                'cta_label': 'View Analytics',
+                'active': True,
+            },
+            {
+                'title': 'AI Presentation Deck & Script Coach',
+                'desc': 'Upload a .pptx deck or paste a script for AI delivery feedback and defense Q&A prep.',
+                'badge': 'EP-07 • Active',
+                'url_name': 'ai_coach_dashboard',
+                'cta_label': 'Open AI Coach',
+                'active': True,
             },
         ]
     }
@@ -117,11 +153,35 @@ def student_dashboard_view(request):
 def teacher_dashboard_view(request):
     students = CustomUser.objects.filter(role=CustomUser.Role.STUDENT).order_by('last_name', 'first_name')
     default_card_count = CopingCard.objects.filter(is_custom=False).count()
+
+    # Anonymized aggregate class readiness & stress metrics (EP-06)
+    all_rehearsals = RehearsalSession.objects.all()
+    total_rehearsals = all_rehearsals.count()
+    total_exercises = CopingExerciseLog.objects.count()
+    on_pace_count = all_rehearsals.filter(pacing_status=RehearsalSession.PacingStatus.ON_PACE).count()
+    pacing_readiness_pct = round((on_pace_count / total_rehearsals) * 100) if total_rehearsals else 0
+
+    stress_agg = all_rehearsals.aggregate(
+        avg_pre=Avg('pre_stress'),
+        avg_post=Avg('post_stress'),
+        avg_drop=Avg(F('pre_stress') - F('post_stress')),
+    )
+    avg_pre_stress = round(stress_agg['avg_pre'], 1) if stress_agg['avg_pre'] is not None else None
+    avg_post_stress = round(stress_agg['avg_post'], 1) if stress_agg['avg_post'] is not None else None
+    avg_stress_reduction = round(stress_agg['avg_drop'], 1) if stress_agg['avg_drop'] is not None else None
+
     context = {
         'page_title': 'Teacher Dashboard',
         'students': students,
         'student_count': students.count(),
         'default_card_count': default_card_count,
+        'total_rehearsals': total_rehearsals,
+        'total_exercises': total_exercises,
+        'on_pace_count': on_pace_count,
+        'pacing_readiness_pct': pacing_readiness_pct,
+        'avg_pre_stress': avg_pre_stress,
+        'avg_post_stress': avg_post_stress,
+        'avg_stress_reduction': avg_stress_reduction,
     }
     return render(request, 'accounts/teacher_dashboard.html', context)
 

@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+{% block title %}Mock Presentation Pacing Timer | CalmStage{% endblock %}
+
+{% block content %}
+<style>
+    .calm-form input[type="text"],
+    .calm-form input[type="number"],
+    .calm-form select,
+    .calm-form textarea {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        background-color: #ffffff;
+    }
+    .calm-form input:focus, .calm-form select:focus, .calm-form textarea:focus {
+        outline: none;
+        border-color: #0f766e;
+        box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+    }
+</style>
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+            <span class="inline-block bg-teal-100 text-teal-800 text-xs font-bold px-3 py-1 rounded-full mb-2">
+                EP-04 &amp; EP-06 &bull; Presentation Rehearsal
+            </span>
+            <h1 class="text-2xl font-bold text-teal-950">Mock Presentation Pacing Timer</h1>
+            <p class="text-sm text-slate-600 mt-1">
+                Practice your talk with real-time Green, Yellow, and Red pacing cues, then log your stress shift.
+            </p>
+        </div>
+        <a href="{% url 'practice_history' %}" class="px-4 py-2 rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100 text-sm font-semibold transition self-start">
+            View Rehearsal History
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Live Pacing Timer Card -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-6">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Live Pacing Cue</span>
+                    <span id="target-badge" class="text-xs font-semibold bg-slate-100 text-slate-700 px-3 py-1 rounded-full">
+                        Target: 5 min (300s)
+                    </span>
+                </div>
+
+                <!-- Dynamic Pacing Status Banner -->
+                <div id="pacing-banner" class="p-6 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-center transition-colors duration-300">
+                    <span id="pacing-status-pill" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-200 text-emerald-900 mb-2">
+                        ON PACE (GREEN)
+                    </span>
+                    <div id="timer-display" class="text-5xl font-extrabold text-emerald-950 tracking-tight my-2">
+                        00:00
+                    </div>
+                    <p id="pacing-hint" class="text-xs text-emerald-800">
+                        You are comfortably within your target presentation window.
+                    </p>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="pacing-progress" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Timer Controls -->
+            <div class="space-y-3">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="btn-timer-start" onclick="startRehearsalTimer()"
+                        class="py-2.5 px-3 rounded-lg bg-teal-800 hover:bg-teal-700 text-white text-sm font-semibold transition">
+                        Start Talk
+                    </button>
+                    <button type="button" id="btn-timer-pause" onclick="pauseRehearsalTimer()" disabled
+                        class="py-2.5 px-3 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 text-sm font-semibold transition">
+                        Pause
+                    </button>
+                    <button type="button" onclick="resetRehearsalTimer()"
+                        class="py-2.5 px-3 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-medium transition">
+                        Reset
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500 text-center">
+                    Start the timer before saving so your actual rehearsal duration is recorded accurately.
+                </p>
+            </div>
+        </div>
+
+        <!-- Rehearsal & Stress Check-In Form -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h2 class="text-base font-bold text-teal-950 mb-1">Save Rehearsal &amp; Stress Check-In</h2>
+            <p class="text-xs text-slate-500 mb-4">Complete after finishing your practice run.</p>
+
+            <form method="post" id="rehearsal-form" class="calm-form space-y-4">
+                {% csrf_token %}
+                {{ form.actual_seconds }}
+
+                {% if form.non_field_errors %}
+                    <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+                {% if form.actual_seconds.errors %}
+                    <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                        Please run the timer for at least 1 second before saving your rehearsal.
+                    </div>
+                {% endif %}
+
+                <div>
+                    <label for="{{ form.presentation_title.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">
+                        Presentation Title *
+                    </label>
+                    {{ form.presentation_title }}
+                    {% if form.presentation_title.errors %}
+                        <p class="text-xs text-red-600 mt-1">{{ form.presentation_title.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label for="{{ form.target_minutes.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">
+                        Target Duration (Minutes) *
+                    </label>
+                    {{ form.target_minutes }}
+                    {% if form.target_minutes.errors %}
+                        <p class="text-xs text-red-600 mt-1">{{ form.target_minutes.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="{{ form.pre_stress.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">
+                            {{ form.pre_stress.label }} *
+                        </label>
+                        {{ form.pre_stress }}
+                        {% if form.pre_stress.errors %}
+                            <p class="text-xs text-red-600 mt-1">{{ form.pre_stress.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label for="{{ form.post_stress.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">
+                            {{ form.post_stress.label }} *
+                        </label>
+                        {{ form.post_stress }}
+                        {% if form.post_stress.errors %}
+                            <p class="text-xs text-red-600 mt-1">{{ form.post_stress.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <label for="{{ form.notes.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">
+                        Self-Reflection Notes (Optional)
+                    </label>
+                    <textarea name="notes" id="{{ form.notes.id_for_label }}" rows="3"
+                        placeholder="Which slides felt smooth? Where did you rush or pause?">{{ form.notes.value|default_if_none:"" }}</textarea>
+                    {% if form.notes.errors %}
+                        <p class="text-xs text-red-600 mt-1">{{ form.notes.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <button type="submit" id="btn-save-rehearsal"
+                    class="w-full py-2.5 px-4 rounded-lg bg-teal-800 hover:bg-teal-700 text-white text-sm font-semibold transition">
+                    Save Rehearsal Session
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let rehearsalInterval = null;
+    let rehearsalSeconds = parseInt(document.getElementById('id_actual_seconds').value || '0', 10);
+
+    const targetInput = document.getElementById('id_target_minutes');
+    const actualInput = document.getElementById('id_actual_seconds');
+
+    function getTargetSeconds() {
+        const mins = Math.max(1, parseInt(targetInput.value || '5', 10));
+        return mins * 60;
+    }
+
+    function updatePacingUI() {
+        const targetSecs = getTargetSeconds();
+        const mins = Math.floor(targetSecs / 60);
+        document.getElementById('target-badge').textContent = `Target: ${mins} min (${targetSecs}s)`;
+
+        const displayMins = String(Math.floor(rehearsalSeconds / 60)).padStart(2, '0');
+        const displaySecs = String(rehearsalSeconds % 60).padStart(2, '0');
+        document.getElementById('timer-display').textContent = `${displayMins}:${displaySecs}`;
+        actualInput.value = rehearsalSeconds;
+
+        const ratio = rehearsalSeconds / targetSecs;
+        const pct = Math.min(100, Math.round(ratio * 100));
+        const banner = document.getElementById('pacing-banner');
+        const pill = document.getElementById('pacing-status-pill');
+        const display = document.getElementById('timer-display');
+        const hint = document.getElementById('pacing-hint');
+        const bar = document.getElementById('pacing-progress');
+
+        bar.style.width = `${pct}%`;
+
+        if (ratio >= 1.0) {
+            banner.className = 'p-6 rounded-2xl border-2 border-red-300 bg-red-50 text-center transition-colors duration-300';
+            pill.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-200 text-red-900 mb-2';
+            pill.textContent = 'OVER TIME LIMIT (RED)';
+            display.className = 'text-5xl font-extrabold text-red-950 tracking-tight my-2';
+            hint.className = 'text-xs text-red-800';
+            hint.textContent = 'Target time exceeded—practice wrapping up your conclusion concisely.';
+            bar.className = 'bg-red-600 h-2.5 rounded-full transition-all duration-500';
+        } else if (ratio >= 0.75) {
+            banner.className = 'p-6 rounded-2xl border-2 border-amber-300 bg-amber-50 text-center transition-colors duration-300';
+            pill.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900 mb-2';
+            pill.textContent = 'NEAR TIME LIMIT (YELLOW)';
+            display.className = 'text-5xl font-extrabold text-amber-950 tracking-tight my-2';
+            hint.className = 'text-xs text-amber-800';
+            hint.textContent = 'Over 75% elapsed—transition toward your summary and final takeaway.';
+            bar.className = 'bg-amber-500 h-2.5 rounded-full transition-all duration-500';
+        } else {
+            banner.className = 'p-6 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-center transition-colors duration-300';
+            pill.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-200 text-emerald-900 mb-2';
+            pill.textContent = 'ON PACE (GREEN)';
+            display.className = 'text-5xl font-extrabold text-emerald-950 tracking-tight my-2';
+            hint.className = 'text-xs text-emerald-800';
+            hint.textContent = 'You are comfortably within your target presentation window.';
+            bar.className = 'bg-emerald-600 h-2.5 rounded-full transition-all duration-500';
+        }
+    }
+
+    function startRehearsalTimer() {
+        if (rehearsalInterval) return;
+        document.getElementById('btn-timer-start').disabled = true;
+        document.getElementById('btn-timer-pause').disabled = false;
+
+        rehearsalInterval = setInterval(() => {
+            rehearsalSeconds += 1;
+            updatePacingUI();
+        }, 1000);
+    }
+
+    function pauseRehearsalTimer() {
+        clearInterval(rehearsalInterval);
+        rehearsalInterval = null;
+        document.getElementById('btn-timer-start').disabled = false;
+        document.getElementById('btn-timer-pause').disabled = true;
+    }
+
+    function resetRehearsalTimer() {
+        pauseRehearsalTimer();
+        rehearsalSeconds = 0;
+        updatePacingUI();
+    }
+
+    targetInput.addEventListener('input', updatePacingUI);
+    document.getElementById('rehearsal-form').addEventListener('submit', () => {
+        pauseRehearsalTimer();
+        actualInput.value = rehearsalSeconds;
+    });
+
+    updatePacingUI();
+</script>
+{% endblock %}
